@@ -1,5 +1,5 @@
 interface RatMarkerProps {
-  type: "rat" | "rat-king";
+  type: "rat" | "rat-king" | "rat-cluster";
   count?: number;
 }
 
@@ -45,6 +45,22 @@ export default function RatMarker({ type, count }: RatMarkerProps) {
             </span>
           )}
         </div>
+      </div>
+    );
+  }
+
+  if (type === "rat-cluster") {
+    return (
+      <div
+        className="relative flex items-center justify-center cursor-pointer transition-transform hover:scale-110"
+        data-testid="marker-rat-cluster"
+      >
+        <RatSvg className="w-9 h-9 text-purple-300 drop-shadow-[0_0_6px_rgba(168,85,247,0.7)]" />
+        {count !== undefined && (
+          <span className="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-full bg-[#1c1e22] border border-purple-500/60 text-purple-300 text-[10px] font-bold leading-none">
+            {count}
+          </span>
+        )}
       </div>
     );
   }
