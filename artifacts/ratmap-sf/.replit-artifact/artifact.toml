@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "RatMap SF"
+version = "1.0.0"
+id = "artifacts/ratmap-sf"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18806
+
+[services.development]
+run = "pnpm --filter @workspace/ratmap-sf run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/ratmap-sf", "run", "build" ]
+publicDir = "artifacts/ratmap-sf/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18806"
+BASE_PATH = "/"
