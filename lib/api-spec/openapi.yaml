@@ -10,7 +10,54 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: sightings
+    description: Rat sighting operations
 paths:
+  /sightings:
+    get:
+      operationId: listSightings
+      tags: [sightings]
+      summary: List all rat sightings
+      responses:
+        "200":
+          description: All sightings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RatSighting"
+    post:
+      operationId: createSighting
+      tags: [sightings]
+      summary: Report a new rat sighting
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RatSightingInput"
+      responses:
+        "201":
+          description: Created sighting
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RatSighting"
+  /sightings/seed:
+    post:
+      operationId: seedSightings
+      tags: [sightings]
+      summary: Seed the database with dummy sightings for testing
+      responses:
+        "201":
+          description: Seeded sightings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RatSighting"
   /healthz:
     get:
       operationId: healthCheck
@@ -26,6 +73,36 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    RatSighting:
+      type: object
+      required: [id, lat, lng, timestamp, reporter]
+      properties:
+        id:
+          type: string
+          format: uuid
+        lat:
+          type: number
+        lng:
+          type: number
+        timestamp:
+          type: string
+        reporter:
+          type: string
+    RatSightingInput:
+      type: object
+      required: [lat, lng, reporter]
+      properties:
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+        lng:
+          type: number
+          minimum: -180
+          maximum: 180
+        reporter:
+          type: string
+          minLength: 1
     HealthStatus:
       type: object
       properties:
