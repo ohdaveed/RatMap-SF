@@ -58,6 +58,27 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/RatSighting"
+  /geocode:
+    get:
+      operationId: geocodeAddress
+      tags: [sightings]
+      summary: Geocode an address to coordinates, biased toward San Francisco
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 3
+      responses:
+        "200":
+          description: Matching locations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GeocodeResult"
   /healthz:
     get:
       operationId: healthCheck
@@ -103,6 +124,16 @@ components:
         reporter:
           type: string
           minLength: 1
+    GeocodeResult:
+      type: object
+      required: [label, lat, lng]
+      properties:
+        label:
+          type: string
+        lat:
+          type: number
+        lng:
+          type: number
     HealthStatus:
       type: object
       properties:

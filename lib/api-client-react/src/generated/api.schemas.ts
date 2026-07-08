@@ -28,7 +28,20 @@ export interface RatSightingInput {
   reporter: string;
 }
 
+export interface GeocodeResult {
+  label: string;
+  lat: number;
+  lng: number;
+}
+
 export interface HealthStatus {
   status: string;
 }
+
+export type GeocodeAddressParams = {
+/**
+ * @minLength 3
+ */
+q: string;
+};
 

@@ -20,6 +20,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  GeocodeAddressParams,
+  GeocodeResult,
   HealthStatus,
   RatSighting,
   RatSightingInput
@@ -268,6 +270,90 @@ export const useSeedSightings = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getSeedSightingsMutationOptions(options));
     }
+
+export const getGeocodeAddressUrl = (params: GeocodeAddressParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/geocode?${stringifiedParams}` : `/api/geocode`
+}
+
+/**
+ * @summary Geocode an address to coordinates, biased toward San Francisco
+ */
+export const geocodeAddress = async (params: GeocodeAddressParams, options?: RequestInit): Promise<GeocodeResult[]> => {
+
+  return customFetch<GeocodeResult[]>(getGeocodeAddressUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGeocodeAddressQueryKey = (params?: GeocodeAddressParams,) => {
+    return [
+    `/api/geocode`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGeocodeAddressQueryOptions = <TData = Awaited<ReturnType<typeof geocodeAddress>>, TError = ErrorType<unknown>>(params: GeocodeAddressParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof geocodeAddress>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGeocodeAddressQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof geocodeAddress>>> = ({ signal }) => geocodeAddress(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof geocodeAddress>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GeocodeAddressQueryResult = NonNullable<Awaited<ReturnType<typeof geocodeAddress>>>
+export type GeocodeAddressQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Geocode an address to coordinates, biased toward San Francisco
+ */
+
+export function useGeocodeAddress<TData = Awaited<ReturnType<typeof geocodeAddress>>, TError = ErrorType<unknown>>(
+ params: GeocodeAddressParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof geocodeAddress>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGeocodeAddressQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getHealthCheckUrl = () => {
 

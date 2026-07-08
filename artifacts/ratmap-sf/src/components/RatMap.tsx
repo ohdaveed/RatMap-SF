@@ -6,12 +6,16 @@ import {
   useListSightings,
   getListSightingsQueryKey,
   useCreateSighting,
+  useGeocodeAddress,
+  getGeocodeAddressQueryKey,
 } from "@workspace/api-client-react";
-import type { RatSighting } from "@workspace/api-client-react";
+import type { RatSighting, GeocodeResult } from "@workspace/api-client-react";
 import RatMarker from "./RatMarker";
 import { getReporterId } from "@/lib/reporter";
 import { useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
+import { useDebounce } from "@/hooks/use-debounce";
+import { Search, Loader2, MapPin } from "lucide-react";
 
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN as string | undefined;
 
@@ -76,6 +80,27 @@ export default function RatMap() {
     return () => {
       if (successTimeoutRef.current) clearTimeout(successTimeoutRef.current);
     };
+  }, []);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const debouncedSearchQuery = useDebounce(searchQuery, 300);
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
+
+  const { data: searchResults, isLoading: isSearchLoading } = useGeocodeAddress(
+    { q: debouncedSearchQuery },
+    {
+      query: {
+        enabled: debouncedSearchQuery.length >= 3,
+        queryKey: getGeocodeAddressQueryKey({ q: debouncedSearchQuery }),
+      },
+    }
+  );
+
+  const handleSelectAddress = useCallback((result: GeocodeResult) => {
+    setDraftLocation({ lat: result.lat, lng: result.lng });
+    mapRef.current?.easeTo({ center: [result.lng, result.lat], zoom: 16, duration: 1000 });
+    setSearchQuery("");
+    setIsSearchFocused(false);
   }, []);
 
   const { data: sightings = [] } = useListSightings({
@@ -175,6 +200,7 @@ export default function RatMap() {
   const handleCancel = useCallback(() => {
     setIsReporting(false);
     setDraftLocation(null);
+    setSearchQuery("");
   }, []);
 
   if (!MAPBOX_TOKEN) {
@@ -301,9 +327,62 @@ export default function RatMap() {
               <h3 className="text-2xl font-black text-white mb-2 uppercase tracking-wide">
                 {draftLocation ? "Confirm Target" : "Pinpoint Target"}
               </h3>
-              <p className="text-purple-300/70 text-sm font-bold mb-8 text-center">
-                {draftLocation ? "Drag the pin to adjust if needed." : "Tap anywhere on the map to place a pin."}
+              <p className="text-purple-300/70 text-sm font-bold mb-6 text-center">
+                {draftLocation ? "Drag the pin to adjust if needed." : "Tap anywhere on the map to place a pin or enter coordinates."}
               </p>
+
+              {!draftLocation && (
+                <div className="w-full relative mb-6">
+                  <div className="relative flex items-center">
+                    <Search className="absolute left-4 w-5 h-5 text-purple-400/50" />
+                    <input
+                      type="text"
+                      placeholder="ENTER ADDRESS OR INTERSECTION"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onFocus={() => setIsSearchFocused(true)}
+                      onBlur={() => {
+                        // Small delay to allow click on suggestion to register
+                        setTimeout(() => setIsSearchFocused(false), 200);
+                      }}
+                      className="w-full bg-[#1c1e22] border border-purple-500/30 rounded-2xl py-4 pl-12 pr-12 text-white placeholder:text-white/30 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all font-bold tracking-wider text-sm uppercase"
+                    />
+                    {isSearchLoading && (
+                      <Loader2 className="absolute right-4 w-5 h-5 text-purple-400 animate-spin" />
+                    )}
+                  </div>
+                  
+                  <AnimatePresence>
+                    {isSearchFocused && debouncedSearchQuery.length >= 3 && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: 10 }}
+                        className="absolute bottom-full mb-2 left-0 right-0 bg-[#1c1e22] border border-purple-500/30 rounded-2xl shadow-[0_-10px_30px_rgba(0,0,0,0.8)] overflow-hidden z-20 max-h-[40vh] overflow-y-auto"
+                      >
+                        {searchResults && searchResults.length > 0 ? (
+                          <div className="flex flex-col">
+                            {searchResults.map((result, i) => (
+                              <button
+                                key={i}
+                                onClick={() => handleSelectAddress(result)}
+                                className="flex items-center gap-3 w-full text-left px-4 py-4 hover:bg-purple-500/20 active:bg-purple-500/30 transition-colors border-b border-white/5 last:border-0 group"
+                              >
+                                <MapPin className="w-5 h-5 text-purple-500/70 group-hover:text-purple-400 shrink-0 transition-colors" />
+                                <span className="text-white text-sm font-bold tracking-wide uppercase">{result.label}</span>
+                              </button>
+                            ))}
+                          </div>
+                        ) : !isSearchLoading ? (
+                          <div className="p-6 text-center text-purple-300/50 text-sm font-bold tracking-widest uppercase">
+                            No coordinates found
+                          </div>
+                        ) : null}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              )}
 
               {createSighting.isError && (
                 <p className="text-red-400 text-sm font-bold mb-4 text-center" role="alert">

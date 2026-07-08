@@ -62,6 +62,25 @@ export const SeedSightingsResponse = zod.array(SeedSightingsResponseItem)
 
 
 /**
+ * @summary Geocode an address to coordinates, biased toward San Francisco
+ */
+export const geocodeAddressQueryQMin = 3;
+
+
+
+export const GeocodeAddressQueryParams = zod.object({
+  "q": zod.coerce.string().min(geocodeAddressQueryQMin)
+})
+
+export const GeocodeAddressResponseItem = zod.object({
+  "label": zod.string(),
+  "lat": zod.number(),
+  "lng": zod.number()
+})
+export const GeocodeAddressResponse = zod.array(GeocodeAddressResponseItem)
+
+
+/**
  * Returns server health status
  * @summary Health check
  */
